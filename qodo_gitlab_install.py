@@ -340,10 +340,10 @@ class QodoGitLabInstaller:
                 'name': 'Qodo AI Integration',
                 'description': 'Qodo provides AI-powered code intelligence for merge requests and context-aware code indexing. This token enables Qodo Merge for MR reviews and Qodo Aware for repository analysis.',
                 'scopes': ['api', 'read_repository'],
-                'access_level': 40,  # Maintainer
+                'access_level': 30,  # Developer
                 'expires_at': expires_at
             }
-            
+
             created = self.client.post(f'/api/v4/groups/{group_id}/access_tokens', json=payload)
             
             if not self.config.dry_run:
@@ -611,7 +611,7 @@ class QodoGitLabInstaller:
                 'name': 'Qodo AI Integration',
                 'description': 'Qodo provides AI-powered code intelligence for merge requests and context-aware code indexing.',
                 'scopes': ['api', 'read_repository'],
-                'access_level': 40,  # Maintainer
+                'access_level': 30,  # Developer
                 'expires_at': expires_at
             }
 
