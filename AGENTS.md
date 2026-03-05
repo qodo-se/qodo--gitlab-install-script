@@ -22,7 +22,8 @@
 4. **Leverages** GitLab's group webhook inheritance (group webhooks automatically apply to all subgroups and projects)
 5. **Detects** group coverage overlap when both groups and projects are configured
 6. **Validates** configuration with `--check` mode before making changes
-7. **Runs safely** every time (idempotent, retryable) and reports changes made
+7. **Uninstalls** created resources with `--uninstall` mode (removes webhooks and revokes tokens)
+8. **Runs safely** every time (idempotent, retryable) and reports changes made
 
 ### Background
 
@@ -243,6 +244,15 @@ Non-mutating validation that verifies:
 - Permissions are sufficient (can list tokens)
 - Token and webhook state (exists or needs creation)
 - Group coverage overlap detection for projects
+
+### Uninstall Mode (`--uninstall`)
+
+Removes Qodo resources from all configured groups and projects:
+- **Webhooks**: Matched by URL (`config.webhooks.merge_request_url`), deleted via `DELETE /api/v4/{groups|projects}/{id}/hooks/{hook_id}`
+- **Access tokens**: Matched by name ("Qodo AI Integration") using `find_valid_token()`, revoked via `DELETE /api/v4/{groups|projects}/{id}/access_tokens/{token_id}`
+- Webhooks are removed before tokens are revoked
+- Supports `--dry-run` and `--report`
+- Mutually exclusive with `--check`
 
 ### Implementation Notes
 

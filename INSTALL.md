@@ -99,6 +99,22 @@ Script is idempotent. Re-run to update configuration:
 python qodo_gitlab_install.py --config config.yaml
 ```
 
-## Cleanup
+## Uninstall
 
-Delete webhooks via GitLab UI: Group → Settings → Webhooks
+Remove all Qodo webhooks and access tokens from configured groups and projects:
+
+```bash
+# Preview what would be removed
+python qodo_gitlab_install.py --config config.yaml --uninstall --dry-run
+
+# Remove resources
+python qodo_gitlab_install.py --config config.yaml --uninstall
+```
+
+This identifies Qodo resources by matching webhook URLs and token names ("Qodo AI Integration"), then deletes them. Webhooks are removed before tokens are revoked.
+
+You can also save a JSON report of the uninstall:
+
+```bash
+python qodo_gitlab_install.py --config config.yaml --uninstall --report uninstall-report.json
+```

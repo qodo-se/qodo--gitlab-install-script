@@ -35,6 +35,7 @@ python qodo_gitlab_install.py --config config.yaml
 - Supports individual project targeting (useful for GitLab Free tier or cherry-picking specific projects)
 - Detects group coverage overlap when both groups and projects are configured
 - Validates configuration with `--check` mode before making changes
+- Removes all created resources with `--uninstall` mode
 - Idempotent (safe to re-run)
 
 ## Configuration Fields
@@ -61,6 +62,12 @@ python qodo_gitlab_install.py --config config.yaml --dry-run
 
 # Validate configuration without making changes
 python qodo_gitlab_install.py --config config.yaml --check
+
+# Uninstall (remove webhooks and access tokens)
+python qodo_gitlab_install.py --config config.yaml --uninstall
+
+# Uninstall dry run (preview what would be removed)
+python qodo_gitlab_install.py --config config.yaml --uninstall --dry-run
 
 # Debug logging
 python qodo_gitlab_install.py --config config.yaml --log-level debug

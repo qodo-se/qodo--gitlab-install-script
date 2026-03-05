@@ -173,3 +173,35 @@ Script automatically retries with exponential backoff. If issues persist, run du
 ### Token Already Exists
 
 Script detects existing "Qodo AI Integration" tokens and reuses them. To force recreation, manually delete the old token first.
+
+## Uninstall
+
+### Preview Removal
+
+```bash
+python qodo_gitlab_install.py --config config.yaml --uninstall --dry-run
+```
+
+Shows what would be removed without making changes.
+
+### Remove All Qodo Resources
+
+```bash
+python qodo_gitlab_install.py --config config.yaml --uninstall
+```
+
+Finds and removes webhooks (matched by URL) and access tokens (matched by name "Qodo AI Integration") from all configured groups and projects. Webhooks are deleted before tokens are revoked.
+
+### Uninstall with Report
+
+```bash
+python qodo_gitlab_install.py --config config.yaml --uninstall --report uninstall-report.json
+```
+
+### Verify Removal
+
+```bash
+python qodo_gitlab_install.py --config config.yaml --check
+```
+
+Run `--check` after uninstall to confirm webhooks and tokens have been removed.
