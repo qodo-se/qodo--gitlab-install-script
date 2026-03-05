@@ -1089,10 +1089,11 @@ class QodoGitLabInstaller:
         print(f"Total: {passes} passed, {warns} warnings, {fails} failed")
         print("=" * 80)
 
-    def uninstall_group_webhook(self, group_id: int) -> bool:
-        """Find and delete Qodo webhook from a group. Returns True if a webhook was removed."""
+    def uninstall_group_webhook(self, group_id: int) -> int:
+        """Find and delete all Qodo webhooks from a group. Returns count of webhooks removed."""
         try:
-            hooks = self.client.get(f'/api/v4/groups/{group_id}/hooks')
+            hooks = self.client.paginate(f'/api/v4/groups/{group_id}/hooks')
+            removed = 0
             for hook in hooks:
                 if hook['url'] == self.config.webhooks.merge_request_url:
                     logger.info(f"Group {group_id}: Deleting webhook {hook['id']} ({hook['url']})")
@@ -1102,9 +1103,10 @@ class QodoGitLabInstaller:
                         'hook_id': hook['id'],
                         'url': hook['url']
                     })
-                    return True
-            logger.info(f"Group {group_id}: No matching webhook found")
-            return False
+                    removed += 1
+            if removed == 0:
+                logger.info(f"Group {group_id}: No matching webhook found")
+            return removed
         except requests.exceptions.HTTPError as e:
             if e.response.status_code == 404:
                 logger.warning(f"Group {group_id}: Group webhooks not available (Premium+ feature)")
@@ -1115,7 +1117,7 @@ class QodoGitLabInstaller:
                 'operation': 'uninstall_webhook',
                 'error': str(e)
             })
-            return False
+            return 0
         except Exception as e:
             logger.error(f"Group {group_id}: Failed to delete webhook: {e}")
             self.report.errors.append({
@@ -1123,24 +1125,26 @@ class QodoGitLabInstaller:
                 'operation': 'uninstall_webhook',
                 'error': str(e)
             })
-            return False
+            return 0
 
-    def uninstall_group_token(self, group_id: int) -> bool:
-        """Find and revoke Qodo access token from a group. Returns True if a token was revoked."""
+    def uninstall_group_token(self, group_id: int) -> int:
+        """Find and revoke all Qodo access tokens from a group. Returns count of tokens revoked."""
         try:
-            tokens = self.client.get(f'/api/v4/groups/{group_id}/access_tokens')
-            existing = self.find_valid_token(tokens)
-            if existing:
-                logger.info(f"Group {group_id}: Revoking access token {existing['id']} ({existing['name']})")
-                self.client.delete(f'/api/v4/groups/{group_id}/access_tokens/{existing["id"]}')
-                self.report.tokens_revoked.append({
-                    'group_id': group_id,
-                    'token_id': existing['id'],
-                    'token_name': existing['name']
-                })
-                return True
-            logger.info(f"Group {group_id}: No matching access token found")
-            return False
+            tokens = self.client.paginate(f'/api/v4/groups/{group_id}/access_tokens')
+            revoked = 0
+            for token in tokens:
+                if token.get('name') == "Qodo AI Integration" and not token.get('revoked', False):
+                    logger.info(f"Group {group_id}: Revoking access token {token['id']} ({token['name']})")
+                    self.client.delete(f'/api/v4/groups/{group_id}/access_tokens/{token["id"]}')
+                    self.report.tokens_revoked.append({
+                        'group_id': group_id,
+                        'token_id': token['id'],
+                        'token_name': token['name']
+                    })
+                    revoked += 1
+            if revoked == 0:
+                logger.info(f"Group {group_id}: No matching access token found")
+            return revoked
         except Exception as e:
             logger.error(f"Group {group_id}: Failed to revoke token: {e}")
             self.report.errors.append({
@@ -1148,12 +1152,13 @@ class QodoGitLabInstaller:
                 'operation': 'uninstall_token',
                 'error': str(e)
             })
-            return False
+            return 0
 
-    def uninstall_project_webhook(self, project_id: int) -> bool:
-        """Find and delete Qodo webhook from a project. Returns True if a webhook was removed."""
+    def uninstall_project_webhook(self, project_id: int) -> int:
+        """Find and delete all Qodo webhooks from a project. Returns count of webhooks removed."""
         try:
-            hooks = self.client.get(f'/api/v4/projects/{project_id}/hooks')
+            hooks = self.client.paginate(f'/api/v4/projects/{project_id}/hooks')
+            removed = 0
             for hook in hooks:
                 if hook['url'] == self.config.webhooks.merge_request_url:
                     logger.info(f"Project {project_id}: Deleting webhook {hook['id']} ({hook['url']})")
@@ -1163,9 +1168,10 @@ class QodoGitLabInstaller:
                         'hook_id': hook['id'],
                         'url': hook['url']
                     })
-                    return True
-            logger.info(f"Project {project_id}: No matching webhook found")
-            return False
+                    removed += 1
+            if removed == 0:
+                logger.info(f"Project {project_id}: No matching webhook found")
+            return removed
         except Exception as e:
             logger.error(f"Project {project_id}: Failed to delete webhook: {e}")
             self.report.errors.append({
@@ -1173,24 +1179,26 @@ class QodoGitLabInstaller:
                 'operation': 'uninstall_webhook',
                 'error': str(e)
             })
-            return False
+            return 0
 
-    def uninstall_project_token(self, project_id: int) -> bool:
-        """Find and revoke Qodo access token from a project. Returns True if a token was revoked."""
+    def uninstall_project_token(self, project_id: int) -> int:
+        """Find and revoke all Qodo access tokens from a project. Returns count of tokens revoked."""
         try:
-            tokens = self.client.get(f'/api/v4/projects/{project_id}/access_tokens')
-            existing = self.find_valid_token(tokens)
-            if existing:
-                logger.info(f"Project {project_id}: Revoking access token {existing['id']} ({existing['name']})")
-                self.client.delete(f'/api/v4/projects/{project_id}/access_tokens/{existing["id"]}')
-                self.report.tokens_revoked.append({
-                    'project_id': project_id,
-                    'token_id': existing['id'],
-                    'token_name': existing['name']
-                })
-                return True
-            logger.info(f"Project {project_id}: No matching access token found")
-            return False
+            tokens = self.client.paginate(f'/api/v4/projects/{project_id}/access_tokens')
+            revoked = 0
+            for token in tokens:
+                if token.get('name') == "Qodo AI Integration" and not token.get('revoked', False):
+                    logger.info(f"Project {project_id}: Revoking access token {token['id']} ({token['name']})")
+                    self.client.delete(f'/api/v4/projects/{project_id}/access_tokens/{token["id"]}')
+                    self.report.tokens_revoked.append({
+                        'project_id': project_id,
+                        'token_id': token['id'],
+                        'token_name': token['name']
+                    })
+                    revoked += 1
+            if revoked == 0:
+                logger.info(f"Project {project_id}: No matching access token found")
+            return revoked
         except Exception as e:
             logger.error(f"Project {project_id}: Failed to revoke token: {e}")
             self.report.errors.append({
@@ -1198,7 +1206,7 @@ class QodoGitLabInstaller:
                 'operation': 'uninstall_token',
                 'error': str(e)
             })
-            return False
+            return 0
 
     def run_uninstall(self) -> int:
         """Uninstall Qodo resources from configured groups and projects"""
@@ -1225,11 +1233,8 @@ class QodoGitLabInstaller:
 
             self.report.groups_processed += 1
 
-            if self.uninstall_group_webhook(group_id):
-                webhooks_removed += 1
-
-            if self.uninstall_group_token(group_id):
-                tokens_revoked += 1
+            webhooks_removed += self.uninstall_group_webhook(group_id)
+            tokens_revoked += self.uninstall_group_token(group_id)
 
         # Phase 2: Process individual projects
         for project_entry in self.config.projects:
@@ -1242,11 +1247,8 @@ class QodoGitLabInstaller:
 
             self.report.projects_processed += 1
 
-            if self.uninstall_project_webhook(project_id):
-                webhooks_removed += 1
-
-            if self.uninstall_project_token(project_id):
-                tokens_revoked += 1
+            webhooks_removed += self.uninstall_project_webhook(project_id)
+            tokens_revoked += self.uninstall_project_token(project_id)
 
         # Print summary
         self.print_uninstall_report(webhooks_removed, tokens_revoked)
